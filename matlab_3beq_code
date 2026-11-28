@@ -1,0 +1,130 @@
+% =========================================================================
+% 3-Band Digital Audio Equalizer (MATLAB Implementation)
+% Course: Systems and Signals Final Project
+% Filters: 4th-Order Butterworth IIR (Bass, Mid, Treble)
+% Crossover Frequencies: Bass (0-500 Hz), Mid (500-3000 Hz), Treble (>3000 Hz)
+% =========================================================================
+
+clear; clc; close all;
+
+%% 1. System Parameters & Configuration
+Fs = 44100;                 % Sampling rate (Hz)
+N_order = 4;                % Total Butterworth filter order
+
+% Crossover Frequencies (Hz)
+fc_bass   = 500;            % Bass cutoff frequency (0-500 Hz)
+fc_mid    = [500, 3000];    % Midrange passband boundaries (500-3000 Hz)
+fc_treble = 3000;           % Treble cutoff frequency (>3000 Hz)
+
+% Normalized Cutoff Frequencies: Wn = fc / (Fs/2)
+Wn_bass   = fc_bass / (Fs / 2);
+Wn_mid    = fc_mid / (Fs / 2);
+Wn_treble = fc_treble / (Fs / 2);
+
+% Band Gain Multipliers (g_B, g_M, g_T)
+g_B = 1.5;                  % Bass Gain (+3.5 dB boost)
+g_M = 1.0;                  % Mid Gain (0 dB flat)
+g_T = 0.7;                  % Treble Gain (-3.1 dB cut)
+
+%% 2. Filter Design & State-Space Modeling (Requirement R2)
+fprintf('=== STEP 1: COMPUTING FILTER COEFFICIENTS & STATE-SPACE MATRICES ===');
+
+% A. Bass Low-Pass Filter (LPF)
+[b_B, a_B] = butter(N_order, Wn_bass, 'low');
+[A_B, B_B, C_B, D_B] = tf2ss(b_B, a_B);
+
+% B. Midrange Band-Pass Filter (BPF) - 2nd order low/high pair yields 4th-order total
+[b_M, a_M] = butter(N_order/2, Wn_mid, 'bandpass');
+[A_M, B_M, C_M, D_M] = tf2ss(b_M, a_M);
+
+% C. Treble High-Pass Filter (HPF)
+[b_T, a_T] = butter(N_order, Wn_treble, 'high');
+[A_T, B_T, C_T, D_T] = tf2ss(b_T, a_T);
+
+% Display Numerical Coefficients for Bass Band (Example)
+disp('Bass Filter Numerator Coefficients (b_B):'); disp(b_B);
+disp('Bass Filter Denominator Coefficients (a_B):'); disp(a_B);
+disp('Bass State-Space Companion Matrix (A_B):'); disp(A_B);
+
+%% 3. Synthetic Multi-Tone Signal Generation (Requirement R4 Validation)
+fprintf('=== STEP 2: GENERATING SYNTHETIC TEST SIGNAL ===');
+duration = 0.05;            % 50 ms test window
+t = 0:1/Fs:duration-1/Fs;
+
+% Create three pure tones representing each band (200 Hz, 1000 Hz, 5000 Hz)
+s_bass   = sin(2 * pi * 200 * t);
+s_mid    = sin(2 * pi * 1000 * t);
+s_treble = sin(2 * pi * 5000 * t);
+
+% Composite input signal x[n], normalized to 1.0 peak
+x_raw = s_bass + s_mid + s_treble;
+x = x_raw / max(abs(x_raw));
+
+%% 4. Time-Domain Filtering (Band Separation)
+y_Bass_sep   = filter(b_B, a_B, x);
+y_Mid_sep    = filter(b_M, a_M, x);
+y_Treble_sep = filter(b_T, a_T, x);
+
+%% 5. Independent Gain Application & Re-Normalization
+y_Bass_mod   = g_B * y_Bass_sep;
+y_Mid_mod    = g_M * y_Mid_sep;
+y_Treble_mod = g_T * y_Treble_sep;
+
+% Reconstruct equalized signal by summation
+y_summed = y_Bass_mod + y_Mid_mod + y_Treble_mod;
+
+% Prevent digital clipping distortion if peak exceeds 1.0
+if max(abs(y_summed)) > 1.0
+    y_out = y_summed / max(abs(y_summed));
+    fprintf('Notice: Re-normalization applied to prevent clipping (Factor = %.4f)', 1/max(abs(y_summed)));
+else
+    y_out = y_summed;
+end
+
+%% 6. Quantitative Validation Table (RMS Amplitudes)
+fprintf('=== STEP 3: QUANTITATIVE RMS VALIDATION TABLE ===');
+fprintf('%-25s | %-8s | %-15s', 'Processing Stage', 'Gain', 'RMS Amplitude');
+fprintf('---------------------------------------------------------');
+fprintf('%-25s | %-8s | %-15.4f', 'Original Signal (x)', '1.0', rms(x));
+fprintf('%-25s | %-8s | %-15.4f', 'Separated Bass (0-500Hz)', '1.0', rms(y_Bass_sep));
+fprintf('%-25s | %-8s | %-15.4f', 'Separated Mid (500-3kHz)', '1.0', rms(y_Mid_sep));
+fprintf('%-25s | %-8s | %-15.4f', 'Separated Treble (>3kHz)', '1.0', rms(y_Treble_sep));
+fprintf('%-25s | %-8s | %-15.4f', 'Modified Bass', num2str(g_B), rms(y_Bass_mod));
+fprintf('%-25s | %-8s | %-15.4f', 'Modified Mid', num2str(g_M), rms(y_Mid_mod));
+fprintf('%-25s | %-8s | %-15.4f', 'Modified Treble', num2str(g_T), rms(y_Treble_mod));
+fprintf('%-25s | %-8s | %-15.4f', 'Final Equalized Output', 'Re-norm', rms(y_out));
+
+%% 7. Frequency & Time Response Plotting
+figure('Name', '3-Band Equalizer Performance');
+
+% Top Plot: Magnitude Frequency Response
+subplot(3,1,1);
+[H_B, f] = freqz(b_B, a_B, 4096, Fs);
+[H_M, ~] = freqz(b_M, a_M, 4096, Fs);
+[H_T, ~] = freqz(b_T, a_T, 4096, Fs);
+
+semilogx(f, 20*log10(abs(H_B)), 'b', 'LineWidth', 1.5); hold on;
+semilogx(f, 20*log10(abs(H_M)), 'r', 'LineWidth', 1.5);
+semilogx(f, 20*log10(abs(H_T)), 'g', 'LineWidth', 1.5);
+grid on; xlim([20 20000]); ylim([-60 5]);
+xlabel('Frequency (Hz)'); ylabel('Magnitude (dB)');
+title('Filter Bank Magnitude Response (Butterworth 4th-Order)');
+legend('Bass LPF (0-500 Hz)', 'Mid BPF (500-3000 Hz)', 'Treble HPF (>3000 Hz)');
+
+% Middle Plot: Separated Band Waveforms
+subplot(3,1,2);
+plot(t*1000, y_Bass_sep, 'b'); hold on;
+plot(t*1000, y_Mid_sep, 'r');
+plot(t*1000, y_Treble_sep, 'g');
+grid on; xlabel('Time (ms)'); ylabel('Amplitude');
+title('Separated Frequency Bands (Synthetic 3-Tone Input)');
+legend('200 Hz (Bass)', '1000 Hz (Mid)', '5000 Hz (Treble)');
+
+% Bottom Plot: Original vs Equalized Output
+subplot(3,1,3);
+plot(t*1000, x, 'k--', 'LineWidth', 1.2); hold on;
+plot(t*1000, y_out, 'm', 'LineWidth', 1.5);
+grid on; xlabel('Time (ms)'); ylabel('Amplitude');
+title(sprintf('Original Signal vs. Equalized Output (g_B=%.1f, g_M=%.1f, g_T=%.1f)', g_B, g_M, g_T));
+legend('Original Signal x[n]', 'Equalized Output y[n]');
+
