@@ -90,14 +90,6 @@ $$\mathbf{A} = \begin{bmatrix}
 0 \\  
 0 \end{bmatrix}$$
 
-> **[ACTION ITEM: HAND CALCULATIONS / DERIVATIONS]**
-> - [ ] Derive the general Z-transform expression from the IIR difference equation.
-> - [ ] Write out the state-space matrix equations (A, B, C, D) explicitly for a 4th-order system using variables a_1 to a_4 and b_0 to b_4.
->
-> **[ACTION ITEM: MATLAB MATH & COMPUTATION]**
-> - [ ] Use MATLAB `butter` function to generate numeric filter coefficients {b_k, a_k} for Bass (fc=500 Hz), Mid (500-3000 Hz), and Treble (fc=3000 Hz) at Fs = 44.1 kHz.
-> - [ ] Use MATLAB `tf2ss` command to compute numeric state-space matrices (A, B, C, D) for each filter section.
-
 ------
 
 ## 4. Software Methods & Implementation Pipeline 
