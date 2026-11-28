@@ -2,12 +2,10 @@
 ## 1. Problem Definition 
 _(Requirement R1)_
 ### Background & Motivation
-Sound output across audio systems is constrained by acoustic environments, transducer limitations, and human auditory perception. In practical applications:
-- **Room Acoustics:** Enclosed listening spaces often create standing waves and low-frequency resonance, resulting in boomy bass or obscured midranges.
-- **Peripheral Limitations:** Consumer headphones and small speakers frequently clip high frequencies or lack flat frequency responses.
-- **Hearing Impairments:** Sensory conditions such as presbycusis (age-related hearing loss) cause progressive threshold shifts above 2 kHz, degrading speech consonant comprehension (e.g., 's', 'f', 'th').
+Sound output across audio systems has its limitations. Some include The room acoustics, peripheral limitations, and even human hearing impairment.
 
 ### System Definition & Modeling Assumptions
+The basic idea is to take some input _x(n)_, scale it by gains g<sub>B</sub>, g<sub>M</sub>, and g<sub>T</sub>, then produce some output y(n). 
 - **Input Signal (x[n]):** Discrete-time audio signal sampled at Fs = 44.1 kHz, represented as a real-valued sample vector.
 - **Output Signal (y[n]):** Digitally equalized audio reconstructed from gain-modified frequency bands.
 - **System Assumptions:** The system is modeled as a discrete Linear Time-Invariant (LTI) parallel filter bank operating within the audible frequency spectrum (20 Hz to 20 kHz).
@@ -18,7 +16,7 @@ Sound output across audio systems is constrained by acoustic environments, trans
 _(Requirement R1)_
 Design, simulate, and implement a software-based 3-band digital audio equalizer in MATLAB/Python to:
 1. Decompose an input audio signal x[n] into three complementary frequency bands: **Bass (0-500 Hz)**, **Midrange (500-3000 Hz)**, and **Treble (>3000 Hz)** using 4th-order Butterworth IIR filters.
-2. Apply independent user-defined gain multipliers (g_B, g_M, g_T) to adjust tonal balance.
+2. Apply independent user-defined gain multipliers (g<sub>B</sub>, g<sub>M</sub>, and g<sub>T</sub>) to adjust tonal balance.
 3. Derive mathematical models for Z-domain transfer functions H(z), time-domain difference equations, and equivalent discrete state-space representations (A, B, C, D).
 4. Quantitatively validate band separation, frequency magnitude response predictions, and signal reconstruction integrity using synthetic test signals and real audio recordings.
 
@@ -45,6 +43,12 @@ Each band is separated using 4th-order Butterworth Infinite Impulse Response (II
    Where A is an N x N companion matrix constructed from denominator coefficients a_k, B = [1, 0, 0, 0]^T, and C, D vectors are computed from numerator coefficients b_k.
 
 ### ACTION ITEMS & STEPS FOR MATHEMATICAL PLAN
+
+4th-order Infinite Impulse Response (IIR) discrete filter ($M = N = 4$), the general difference equation relating input audio samples $x[n]$ to output samples $y[n]$
+$$y[n] = b_0 x[n] + b_1 x[n-1] + b_2 x[n-2] + b_3 x[n-3] + b_4 x[n-4] - a_1 y[n-1] - a_2 y[n-2] - a_3 y[n-3] - a_4 y[n-4]$$
+Z-transform time shift property:
+$$Z(x[n-k])=z<sup>-k</sup>X(z)$$
+
 > **[ACTION ITEM: HAND CALCULATIONS / DERIVATIONS]**
 > - [ ] Derive the general Z-transform expression from the IIR difference equation.
 > - [ ] Write out the state-space matrix equations (A, B, C, D) explicitly for a 4th-order system using variables a_1 to a_4 and b_0 to b_4.
