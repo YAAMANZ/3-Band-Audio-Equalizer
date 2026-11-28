@@ -14,6 +14,7 @@ The basic idea is to take some input _x(n)_, scale it by gains g<sub>B</sub>, g<
 
 ## 2. Project Objective 
 _(Requirement R1)_
+
 Design, simulate, and implement a software-based 3-band digital audio equalizer in MATLAB/Python to:
 1. Decompose an input audio signal x[n] into three complementary frequency bands: **Bass (0-500 Hz)**, **Midrange (500-3000 Hz)**, and **Treble (>3000 Hz)** using 4th-order Butterworth IIR filters.
 2. Apply independent user-defined gain multipliers (g<sub>B</sub>, g<sub>M</sub>, and g<sub>T</sub>) to adjust tonal balance.
