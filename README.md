@@ -29,13 +29,13 @@ _(Requirement R2)_
 Each band is separated using 4th-order Butterworth Infinite Impulse Response (IIR) filters chosen for their maximally flat passband magnitude response (no ripple or audible coloration).
 
 1. **Difference Equation (Time-Domain):**
-   y[n] = sum_{k=0}^{M} b_k x[n-k] - sum_{k=1}^{N} a_k y[n-k]   (where M = N = 4)
+   $$y[n] = \sum_{k=0}^{M} b_k x[n-k] - \sum_{k=1}^{N} a_k y[n-k]   (where M = N = 4)$$
 
 2. **Transfer Function (Z-Domain):**
-   H(z) = Y(z) / X(z) = (sum_{k=0}^{4} b_k z^{-k}) / (1 + sum_{k=1}^{4} a_k z^{-k})
+   $$H(z) = Y(z) / X(z) = (\sum_{k=0}^{4} b_k z^{-k}) / (1 + \sum_{k=1}^{4} a_k z^{-k})$$
 
 3. **Reconstructed System Transfer Function:**
-   H_EQ(z) = g_B * H_B(z) + g_M * H_M(z) + g_T * H_T(z)
+   $$H_EQ(z) = g_B * H_B(z) + g_M * H_M(z) + g_T * H_T(z)$$
    *Note:* When g_B = g_M = g_T = 1.0, H_EQ(z) is approximately 1 across the audible spectrum.
 
 4. **State-Space Representation (Controllable Canonical Form):**
@@ -45,9 +45,49 @@ Each band is separated using 4th-order Butterworth Infinite Impulse Response (II
 ### ACTION ITEMS & STEPS FOR MATHEMATICAL PLAN
 
 4th-order Infinite Impulse Response (IIR) discrete filter ($M = N = 4$), the general difference equation relating input audio samples $x[n]$ to output samples $y[n]$
+
 $$y[n] = b_0 x[n] + b_1 x[n-1] + b_2 x[n-2] + b_3 x[n-3] + b_4 x[n-4] - a_1 y[n-1] - a_2 y[n-2] - a_3 y[n-3] - a_4 y[n-4]$$
+
 Z-transform time shift property:
-$$Z(x[n-k])=z<sup>-k</sup>X(z)$$
+
+$$Z(x[n-k])=z^{-k}X(z)$$
+
+So, applying this we get:
+
+$$Y(z) = b_0 X(z) + b_1 z^{-1} X(z) + b_2 z^{-2} X(z) + b_3 z^{-3} X(z) + b_4 z^{-4} X(z) - a_1 z^{-1} Y(z) - a_2 z^{-2} Y(z) - a_3 z^{-3} Y(z) - a_4 z^{-4} Y(z)$$
+
+We need:
+
+$$H(z)=\frac{Y(z)}{X(z)}$$
+
+So we have to move the terms to one side first:
+
+$$Y(z) \left(1 + a_1 z^{-1} + a_2 z^{-2} + a_3 z^{-3} + a_4 z^{-4}\right) = X(z) \left(b_0 + b_1 z^{-1} + b_2 z^{-2} + b_3 z^{-3} + b_4 z^{-4}\right)$$
+
+Now we divide to get:
+
+$$H(z) = \frac{Y(z)}{X(z)} = \frac{b_0 + b_1 z^{-1} + b_2 z^{-2} + b_3 z^{-3} + b_4 z^{-4}}{1 + a_1 z^{-1} + a_2 z^{-2} + a_3 z^{-3} + a_4 z^{-4}} = \frac{\sum_{k=0}^{4} b_k z^{-k}}{1 + \sum_{k=1}^{4} a_k z^{-k}}$$
+
+Now for the state-space matrix. This will convert our 4th order recursion equation into a system of 1st order linear equations.
+
+$$\mathbf{x}[n+1] = \mathbf{A}\mathbf{x}[n] + \mathbf{B}u[n]$$
+
+and
+
+$$y[n] = \mathbf{C}\mathbf{x}[n] + D u[n]$$
+
+The resulting companion matrix A is:
+
+$$\mathbf{A} = \begin{bmatrix} 
+-a_1 & -a_2 & -a_3 & -a_4 \\ 
+1 & 0 & 0 & 0 \\  
+0 & 1 & 0 & 0 \\  
+0 & 0 & 1 & 0 \end{bmatrix},
+\quad \mathbf{B} = \begin{bmatrix} 
+1 \\  
+0 \\  
+0 \\  
+0 \end{bmatrix}$$
 
 > **[ACTION ITEM: HAND CALCULATIONS / DERIVATIONS]**
 > - [ ] Derive the general Z-transform expression from the IIR difference equation.
