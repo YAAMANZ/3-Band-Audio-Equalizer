@@ -1,30 +1,148 @@
-## Problem
-_R1_
-Room acoustics, peripheral limitations, or even hearing impairments may cause degraded quality in sound. 
+# Engineering Project Overview: 3-Band Digital Audio Equalizer
+## 1. Problem Definition 
+_(Requirement R1)_
+### Background & Motivation
+Sound output across audio systems is constrained by acoustic environments, transducer limitations, and human auditory perception. In practical applications:
+- **Room Acoustics:** Enclosed listening spaces often create standing waves and low-frequency resonance, resulting in boomy bass or obscured midranges.
+- **Peripheral Limitations:** Consumer headphones and small speakers frequently clip high frequencies or lack flat frequency responses.
+- **Hearing Impairments:** Sensory conditions such as presbycusis (age-related hearing loss) cause progressive threshold shifts above 2 kHz, degrading speech consonant comprehension (e.g., 's', 'f', 'th').
 
-## Objective
-_R1_
-Design a software-based 3-band digital equalizer in MATLAB/Python to separate an audio signal into bass, mid, and treble components, apply independent gain controls, mathematically predict the magnitude/frequency response, and quantitatively validate signal reconstruction and band isolation
+### System Definition & Modeling Assumptions
+- **Input Signal (x[n]):** Discrete-time audio signal sampled at Fs = 44.1 kHz, represented as a real-valued sample vector.
+- **Output Signal (y[n]):** Digitally equalized audio reconstructed from gain-modified frequency bands.
+- **System Assumptions:** The system is modeled as a discrete Linear Time-Invariant (LTI) parallel filter bank operating within the audible frequency spectrum (20 Hz to 20 kHz).
 
-## The Mathematical plan
-_R2_
-Take input _x(n)_, break it up as necessary to be scaled by gains _g<sub>B</sub>_, _g<sub>M</sub>_, and _g<sub>T</sub>_, then produce output _y(n)_. 
-need more info here
+------
 
-## Software Methods
-_R3_
-Using MATLAB, an audio signal will be broken into the 3 components, mathamatically processed, and then reconstructed to produce the new output.
+## 2. Project Objective 
+_(Requirement R1)_
+Design, simulate, and implement a software-based 3-band digital audio equalizer in MATLAB/Python to:
+1. Decompose an input audio signal x[n] into three complementary frequency bands: **Bass (0-500 Hz)**, **Midrange (500-3000 Hz)**, and **Treble (>3000 Hz)** using 4th-order Butterworth IIR filters.
+2. Apply independent user-defined gain multipliers (g_B, g_M, g_T) to adjust tonal balance.
+3. Derive mathematical models for Z-domain transfer functions H(z), time-domain difference equations, and equivalent discrete state-space representations (A, B, C, D).
+4. Quantitatively validate band separation, frequency magnitude response predictions, and signal reconstruction integrity using synthetic test signals and real audio recordings.
 
-## Validation Results
-_R4_
-Testing in matlab...More info required
+------
 
-## additional engineering investigation
-_R5_
+## 3. Mathematical Plan 
+_(Requirement R2)_
 
-##Limitations
-_R6_
+### Filter Design & Transfer Functions
+Each band is separated using 4th-order Butterworth Infinite Impulse Response (IIR) filters chosen for their maximally flat passband magnitude response (no ripple or audible coloration).
 
-## Links and sources
-_R7+R8_
+1. **Difference Equation (Time-Domain):**
+   y[n] = sum_{k=0}^{M} b_k x[n-k] - sum_{k=1}^{N} a_k y[n-k]   (where M = N = 4)
 
+2. **Transfer Function (Z-Domain):**
+   H(z) = Y(z) / X(z) = (sum_{k=0}^{4} b_k z^{-k}) / (1 + sum_{k=1}^{4} a_k z^{-k})
+
+3. **Reconstructed System Transfer Function:**
+   H_EQ(z) = g_B * H_B(z) + g_M * H_M(z) + g_T * H_T(z)
+   *Note:* When g_B = g_M = g_T = 1.0, H_EQ(z) is approximately 1 across the audible spectrum.
+
+4. **State-Space Representation (Controllable Canonical Form):**
+   x[n+1] = A x[n] + B u[n],   y[n] = C x[n] + D u[n]
+   Where A is an N x N companion matrix constructed from denominator coefficients a_k, B = [1, 0, 0, 0]^T, and C, D vectors are computed from numerator coefficients b_k.
+
+### ACTION ITEMS & STEPS FOR MATHEMATICAL PLAN
+> **[ACTION ITEM: HAND CALCULATIONS / DERIVATIONS]**
+> - [ ] Derive the general Z-transform expression from the IIR difference equation.
+> - [ ] Write out the state-space matrix equations (A, B, C, D) explicitly for a 4th-order system using variables a_1 to a_4 and b_0 to b_4.
+>
+> **[ACTION ITEM: MATLAB MATH & COMPUTATION]**
+> - [ ] Use MATLAB `butter` function to generate numeric filter coefficients {b_k, a_k} for Bass (fc=500 Hz), Mid (500-3000 Hz), and Treble (fc=3000 Hz) at Fs = 44.1 kHz.
+> - [ ] Use MATLAB `tf2ss` command to compute numeric state-space matrices (A, B, C, D) for each filter section.
+
+------
+
+## 4. Software Methods & Implementation Pipeline 
+_(Requirement R3)_
+
+### Processing Steps in MATLAB/Python
+1. **Audio Ingestion & Pre-processing:**
+   - Read audio file using `audioread('audio.wav')` or Python `scipy.io.wavfile`.
+   - Convert multi-channel/stereo audio to mono by averaging channels.
+   - Scale input array to unit peak amplitude (max|x[n]| = 1.0).
+
+2. **Filter Bank Execution:**
+   - Design Bass LPF, Mid BPF, and Treble HPF coefficients using `butter(4, ...)`.
+   - Apply filters to input vector x[n] using `filter(b, a, x)` to extract isolated signals x_B[n], x_M[n], and x_T[n].
+
+3. **Gain Multiplication & Summation:**
+   - Scale isolated signals: y_B[n] = g_B * x_B[n], y_M[n] = g_M * x_M[n], y_T[n] = g_T * x_T[n].
+   - Reconstruct composite signal: y_raw[n] = y_B[n] + y_M[n] + y_T[n].
+
+4. **Peak Re-normalization & Export:**
+   - Normalize y_raw[n] if peak amplitude exceeds 1.0 to prevent digital clipping distortion.
+   - Save output audio using `audiowrite('equalized_output.wav', y, Fs)`.
+
+### ACTION ITEMS FOR SOFTWARE IMPLEMENTATION
+> **[ACTION ITEM: MATLAB SCRIPTING]**
+> - [ ] Write `equalizer_main.m` incorporating `audioread`, `butter`, `filter`, gain scaling, re-normalization, and `audiowrite`.
+> - [ ] Generate plot windows showing: (1) Time-domain raw input vs separated bands, (2) Gain-modified bands, and (3) Reconstructed output waveform.
+
+------
+
+## 5. Theory vs. Software Validation Results 
+_(Requirement R4)_
+
+### Synthetic Test Signal Strategy
+To evaluate theoretical performance independently of complex music signals, test the system using a **synthetic 3-tone signal** composed of three pure sines representing each band:
+x_synth(t) = sin(2*pi*200*t) + sin(2*pi*1000*t) + sin(2*pi*5000*t)
+
+### Quantitative Validation Tasks
+1. **Magnitude Spectrum Analysis (FFT):** Compute Discrete Fourier Transform (`fft`) to verify that the Bass filter isolates 200 Hz, Mid filter isolates 1000 Hz, and Treble filter isolates 5000 Hz with minimal cross-contamination.
+2. **RMS Amplitude Verification:** Calculate RMS values at each stage. Confirm that band RMS values scale exactly by gain factors g_B, g_M, g_T.
+3. **Frequency Response Overlay:** Use MATLAB `freqz` to plot analytical magnitude response curves (|H(f)| in dB) and overlay simulated FFT spectral peaks.
+
+### ACTION ITEMS FOR VALIDATION RESULTS
+> **[ACTION ITEM: MATLAB SIMULATION & DATA EXTRACTION]**
+> - [ ] Create synthetic test tone vector in MATLAB (200 Hz, 1000 Hz, 5000 Hz).
+> - [ ] Run test tone through equalizer script with gains g_B = 1.5, g_M = 1.0, g_T = 0.7.
+> - [ ] Compute and tabulate stage-by-stage RMS amplitudes in a comparison table.
+> - [ ] Calculate percentage error between predicted theoretical gain scaling and measured output RMS amplitudes.
+
+------
+
+## 6. Additional Engineering Investigation 
+_(Requirement R5)_
+
+### Case Study: High-Frequency Hearing Loss (Presbycusis) Compensation
+- **Engineering Application:** Age-related presbycusis causes high-frequency attenuation (~30 dB loss at 2 kHz, 45-60 dB loss at 4-8 kHz), impairing speech clarity.
+- **Experimental Configuration:** Configure asymmetric gain factors (g_B = 1.0, g_M = 1.3, g_T = 2.0) to boost midrange and high frequencies while keeping bass neutral.
+- **Evaluation:** Process a speech recording, compare pre- and post-equalization FFT spectra, and evaluate energy enhancement above 2 kHz.
+
+### ACTION ITEMS FOR ENGINEERING INVESTIGATION
+> **[ACTION ITEM: MATLAB EXPERIMENTATION]**
+> - [ ] Run speech or music sample through the presbycusis compensation gain setup (g_B=1.0, g_M=1.3, g_T=2.0).
+> - [ ] Plot spectral overlay comparing flat response vs presbycusis-compensated response.
+> - [ ] Document qualitative audibility changes and quantitative dB spectral boost above 2 kHz.
+
+------
+
+## 7. Discussion & Limitations 
+_(Requirement R6)_
+1. **IIR Phase Non-Linearity:** 4th-order Butterworth IIR filters introduce non-linear phase shifts around crossover boundary frequencies (500 Hz and 3000 Hz), causing slight phase dispersion compared to linear-phase FIR filters.
+2. **Fixed Crossover Boundaries:** Fixed cutoff frequencies cannot adapt dynamically to varying musical genres or narrow noise interference.
+3. **Offline vs. Real-Time Processing:** Current software processes file arrays in batch mode rather than real-time audio streams.
+4. **Summation Clipping:** Boosting multiple frequency bands simultaneously increases peak signal voltage, requiring digital attenuation/re-normalization.
+
+------
+
+## 8. Links, Repository & References 
+_(Requirements R7 & R8)_
+
+### Repository Structure Placeholder
+- **GitHub Repository:** [Insert GitHub Repo Link Here]
+- **Contents:**
+  - `README.md` (Project Overview & Report)
+  - `code/equalizer_main.m` (MATLAB implementation)
+  - `code/state_space_model.m` (State-space matrix derivations)
+  - `data/sample_input.wav`, `data/equalized_output.wav` (Audio samples)
+
+### References
+1. Systems and Signals Final Project Guide v2, Course Project Specifications.
+2. S. Thete, Y. Kaldate, and A. Zade, 'Design and Implementation of a 3-Band Digital Audio Equalizer Using MATLAB,' S.P.I.T. Research Paper.
+3. DESC9115, '3-Band Tone Control / 7-Band Parametric Equalizer,' Digital Audio Systems Project Report, University of Sydney, 2020.
+4. U. Zölzer, Digital Audio Effects (DAFX), 2nd ed. Chichester, UK: Wiley, 2011.
+5. A. V. Oppenheim and R. W. Schafer, Discrete-Time Signal Processing, 3rd ed. Pearson, 2010.
