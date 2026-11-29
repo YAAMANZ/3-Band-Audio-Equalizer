@@ -1,0 +1,115 @@
+% =========================================================================
+% 3-Band Audio Equalizer: Step 6 Investigation Code
+% Case Study: High-Frequency Hearing Loss (Presbycusis) Compensation
+% Comparison: Baseline Flat Response vs. Presbycusis Corrective Profile
+% =========================================================================
+
+clear; clc; close all;
+
+%% 1. System Parameters & Configuration
+Fs = 44100;                 % Sampling rate (Hz)
+N_order = 4;                % Butterworth filter order
+
+% Crossover Frequencies (Hz)
+fc_bass   = 500;            % Bass cutoff frequency (0-500 Hz)
+fc_mid    = [500, 3000];    % Midrange passband boundaries (500-3000 Hz)
+fc_treble = 3000;           % Treble cutoff frequency (>3000 Hz)
+
+% Normalized Cutoff Frequencies: Wn = fc / (Fs/2)
+Wn_bass   = fc_bass / (Fs / 2);
+Wn_mid    = fc_mid / (Fs / 2);
+Wn_treble = fc_treble / (Fs / 2);
+
+%% 2. Equalizer Gain Presets for Comparison
+% Preset 1: Baseline Flat / General Music Tuning
+g_B_base = 1.0;            % 0 dB
+g_M_base = 1.0;            % 0 dB
+g_T_base = 1.0;            % 0 dB
+
+% Preset 2: Step 6 Presbycusis Hearing Loss Compensation Tuning
+% (Compensates for age-related high-frequency auditory attenuation above 2 kHz)
+g_B_hearloss = 1.0;        % 0 dB (Neutral Bass)
+g_M_hearloss = 1.3;        % +2.3 dB (Slight Midrange Boost for speech vowels)
+g_T_hearloss = 2.0;        % +6.0 dB (Strong High-Frequency Boost for speech consonants)
+
+%% 3. Filter Design (4th-Order Butterworth IIR)
+[b_B, a_B] = butter(N_order, Wn_bass, 'low');
+[b_M, a_M] = butter(N_order/2, Wn_mid, 'bandpass');
+[b_T, a_T] = butter(N_order, Wn_treble, 'high');
+
+%% 4. Synthetic Test Signal Generation (Speech Consonant & Vowels Model)
+% Composite audio simulation containing Low (150 Hz), Mid (1200 Hz), and High (4500 Hz)
+duration = 0.05;            % 50 ms window
+t = 0:1/Fs:duration-1/Fs;
+
+s_vowel_bass  = sin(2 * pi * 150 * t);    % Fundamental speech formant
+s_vowel_mid   = sin(2 * pi * 1200 * t);   % Speech vowel formant
+s_consonant_hi = sin(2 * pi * 4500 * t);  % Speech consonant noise ('s', 'f', 'th')
+
+x_raw = s_vowel_bass + s_vowel_mid + s_consonant_hi;
+x = x_raw / max(abs(x_raw));             % Normalize input peak to 1.0
+
+%% 5. Band Separation (Time-Domain Filtering)
+y_Bass   = filter(b_B, a_B, x);
+y_Mid    = filter(b_M, a_M, x);
+y_Treble = filter(b_T, a_T, x);
+
+%% 6. Process Baseline vs. Presbycusis Compensated Signals
+% Case 1: Baseline Summation
+y_base_sum = (g_B_base * y_Bass) + (g_M_base * y_Mid) + (g_T_base * y_Treble);
+if max(abs(y_base_sum)) > 1.0
+    y_base_out = y_base_sum / max(abs(y_base_sum));
+else
+    y_base_out = y_base_sum;
+end
+
+% Case 2: Presbycusis Compensation Summation
+y_hearloss_sum = (g_B_hearloss * y_Bass) + (g_M_hearloss * y_Mid) + (g_T_hearloss * y_Treble);
+if max(abs(y_hearloss_sum)) > 1.0
+    y_hearloss_out = y_hearloss_sum / max(abs(y_hearloss_sum));
+    fprintf('Notice: Presbycusis output re-normalized (Scaling Factor = %.4f)\n', 1/max(abs(y_hearloss_sum)));
+else
+    y_hearloss_out = y_hearloss_sum;
+end
+
+%% 7. Comparative Quantitative Validation Table
+fprintf('\n=================== STEP 6 COMPARATIVE RMS VALIDATION TABLE ===================\n');
+fprintf('%-28s | %-16s | %-16s | %-10s\n', 'Frequency Band / Stage', 'Baseline RMS (1x)', 'Presbycusis RMS', 'dB Change');
+fprintf('---------------------------------------------------------------------------------------\n');
+fprintf('%-28s | %-16.4f | %-16.4f | %-10.2f dB\n', 'Bass Band (150 Hz Component)', rms(g_B_base*y_Bass), rms(g_B_hearloss*y_Bass), 20*log10(g_B_hearloss/g_B_base));
+fprintf('%-28s | %-16s | %-16s | %-10s\n', 'Mid Band (1200 Hz Component)', sprintf('%.4f', rms(g_M_base*y_Mid)), sprintf('%.4f', rms(g_M_hearloss*y_Mid)), sprintf('+%.2f dB', 20*log10(g_M_hearloss/g_M_base)));
+fprintf('%-28s | %-16s | %-16s | %-10s\n', 'Treble Band (4500 Hz Component)', sprintf('%.4f', rms(g_T_base*y_Treble)), sprintf('%.4f', rms(g_T_hearloss*y_Treble)), sprintf('+%.2f dB', 20*log10(g_T_hearloss/g_T_base)));
+fprintf('---------------------------------------------------------------------------------------\n');
+fprintf('%-28s | %-16.4f | %-16.4f | %-10s\n', 'Reconstructed Output Total', rms(y_base_out), rms(y_hearloss_out), 'Re-normalized');
+fprintf('=======================================================================================\n');
+
+%% 8. Comparative Side-by-Side Plots
+figure('Name', 'Step 6: Baseline vs. Presbycusis Hearing Loss Compensation');
+
+% Subplot 1: System Transfer Function Frequency Responses
+subplot(2,1,1);
+[H_B, f] = freqz(b_B, a_B, 4096, Fs);
+[H_M, ~] = freqz(b_M, a_M, 4096, Fs);
+[H_T, ~] = freqz(b_T, a_T, 4096, Fs);
+
+% Reconstructed Overall Magnitude Responses
+H_eq_base     = g_B_base*H_B + g_M_base*H_M + g_T_base*H_T;
+H_eq_hearloss = g_B_hearloss*H_B + g_M_hearloss*H_M + g_T_hearloss*H_T;
+
+semilogx(f, 20*log10(abs(H_eq_base)), 'k--', 'LineWidth', 1.8); hold on;
+semilogx(f, 20*log10(abs(H_eq_hearloss)), 'b-', 'LineWidth', 2.0);
+grid on; xlim([20 20000]); ylim([-10 12]);
+xlabel('Frequency (Hz)'); ylabel('Overall Magnitude (dB)');
+title('System Frequency Response: Baseline Flat vs. Presbycusis Compensation Curve');
+legend('Baseline Equalizer (g_B=1.0, g_M=1.0, g_T=1.0)', ...
+       'Presbycusis Corrective Profile (g_B=1.0, g_M=1.3, g_T=2.0)', ...
+       'Location', 'northwest');
+
+% Subplot 2: Time-Domain Output Waveform Comparison
+subplot(2,1,2);
+plot(t*1000, x, 'k:', 'LineWidth', 1.2); hold on;
+plot(t*1000, y_base_out, 'g-', 'LineWidth', 1.5);
+plot(t*1000, y_hearloss_out, 'b-', 'LineWidth', 1.8);
+grid on; xlabel('Time (ms)'); ylabel('Amplitude');
+title('Time-Domain Signal Comparison: Input vs. Baseline vs. Hearing Loss Compensated Output');
+legend('Original Input x[n]', 'Baseline Output y_{base}[n]', 'Presbycusis Compensated y_{hearloss}[n]');
