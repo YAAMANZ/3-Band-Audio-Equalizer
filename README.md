@@ -186,11 +186,28 @@ _(Requirement R5)_
 - **Experimental Configuration:** Configure asymmetric gain factors (g_B = 1.0, g_M = 1.3, g_T = 2.0) to boost midrange and high frequencies while keeping bass neutral.
 - **Evaluation:** Process a speech recording, compare pre- and post-equalization FFT spectra, and evaluate energy enhancement above 2 kHz.
 
-### ACTION ITEMS FOR ENGINEERING INVESTIGATION
-> **[ACTION ITEM: MATLAB EXPERIMENTATION]**
-> - [ ] Run speech or music sample through the presbycusis compensation gain setup (g_B=1.0, g_M=1.3, g_T=2.0).
-> - [ ] Plot spectral overlay comparing flat response vs presbycusis-compensated response.
-> - [ ] Document qualitative audibility changes and quantitative dB spectral boost above 2 kHz.
+### The MATLAB Code output
+Notice: Presbycusis output re-normalized (Scaling Factor = 0.7431)
+
+=================== STEP 6 COMPARATIVE RMS VALIDATION TABLE ===================
+
+Frequency Band / Stage       | Baseline RMS (1x) | Presbycusis RMS  | dB Change 
+
+---------------------------------------------------------------------------------------
+
+Bass Band (150 Hz Component) | 0.2399           | 0.2399           | 0.00       dB
+
+Mid Band (1200 Hz Component) | 0.2527           | 0.3285           | +2.28 dB  
+
+Treble Band (4500 Hz Component) | 0.2363           | 0.4725           | +6.02 dB  
+
+---------------------------------------------------------------------------------------
+
+Reconstructed Output Total   | 0.3888           | 0.4258           | Re-normalized
+
+=======================================================================================
+
+![3-Band Equalizer Comparison to Hearing Loss Compensation](3band\_eq\_matlab\_graphs2.png)
 
 ------
 
