@@ -223,13 +223,7 @@ _(Requirement R6)_
 ## 8. Links, Repository & References 
 _(Requirements R7 & R8)_
 
-### Repository Structure Placeholder
-- **GitHub Repository:** [Insert GitHub Repo Link Here]
-- **Contents:**
-  - `README.md` (Project Overview & Report)
-  - `code/equalizer_main.m` (MATLAB implementation)
-  - `code/state_space_model.m` (State-space matrix derivations)
-  - `data/sample_input.wav`, `data/equalized_output.wav` (Audio samples)
+- **GitHub Repository:** (https://github.com/YAAMANZ/3-Band-Audio-Equalizer)
 
 ### References
 1. Systems and Signals Final Project Guide v2, Course Project Specifications.
