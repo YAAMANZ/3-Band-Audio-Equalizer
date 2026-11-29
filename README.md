@@ -130,31 +130,51 @@ x_synth(t) = sin(2*pi*200*t) + sin(2*pi*1000*t) + sin(2*pi*5000*t)
 3. **Frequency Response Overlay:** Use MATLAB `freqz` to plot analytical magnitude response curves (|H(f)| in dB) and overlay simulated FFT spectral peaks.
 
 ### The MATLAB Code output:
+
 === STEP 1: COMPUTING FILTER COEFFICIENTS & STATE-SPACE MATRICES ===
 Bass Filter Numerator Coefficients (b_B):
-   1.0e-05 *
+   1.0e-05 * 
 
     0.1469    0.5876    0.8814    0.5876    0.1469
+    
 Bass Filter Denominator Coefficients (a_B):
+
     1.0000   -3.8139    5.4587   -3.4749    0.8301
+
 Bass State-Space Companion Matrix (A_B):
+
     3.8139   -5.4587    3.4749   -0.8301
     1.0000         0         0         0
          0    1.0000         0         0
          0         0    1.0000         0
+
 === STEP 2: GENERATING SYNTHETIC TEST SIGNAL ===
+
 Notice: Re-normalization applied to prevent clipping (Factor = 0.9970)
+
 === STEP 3: QUANTITATIVE RMS VALIDATION TABLE ===
+
 Processing Stage          | Gain     | RMS Amplitude  
+
 ---------------------------------------------------------
+
 Original Signal (x)       | 1.0      | 0.4088         
+
 Separated Bass (0-500Hz)  | 1.0      | 0.2354         
+
 Separated Mid (500-3kHz)  | 1.0      | 0.2440         
+
 Separated Treble (>3kHz)  | 1.0      | 0.2342         
+
 Modified Bass             | 1.5      | 0.3532         
+
 Modified Mid              | 1        | 0.2440         
+
 Modified Treble           | 0.7      | 0.1640         
+
 Final Equalized Output    | Re-norm  | 0.4318         
+
+![3-Band Equalizer Performance Plots](3band\_eq\_matlab\_graphs.png)
 
 ------
 
