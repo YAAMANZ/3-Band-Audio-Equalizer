@@ -95,9 +95,11 @@ $$\mathbf{A} = \begin{bmatrix}
 ## 4. Software Methods & Implementation Pipeline 
 _(Requirement R3)_
 
+First, I should explain why we would even want to test this like this. With music, there are so many different "moving parts" or more accurately, shifting frequencies. To **qualitatively** test this, we need real numbers and data rather than just listening for a change. This "controlled lab test" will help us properly see the change. 
+
 ### Processing Steps in MATLAB/Python
 1. **Audio Ingestion & Pre-processing:**
-   - Read audio file using `audioread('audio.wav')` or Python `scipy.io.wavfile`.
+   - Read audio file using `audioread('audio.wav')`.
    - Convert multi-channel/stereo audio to mono by averaging channels.
    - Scale input array to unit peak amplitude (max|x[n]| = 1.0).
 
@@ -113,11 +115,6 @@ _(Requirement R3)_
    - Normalize y_raw[n] if peak amplitude exceeds 1.0 to prevent digital clipping distortion.
    - Save output audio using `audiowrite('equalized_output.wav', y, Fs)`.
 
-### ACTION ITEMS FOR SOFTWARE IMPLEMENTATION
-> **[ACTION ITEM: MATLAB SCRIPTING]**
-> - [ ] Write `equalizer_main.m` incorporating `audioread`, `butter`, `filter`, gain scaling, re-normalization, and `audiowrite`.
-> - [ ] Generate plot windows showing: (1) Time-domain raw input vs separated bands, (2) Gain-modified bands, and (3) Reconstructed output waveform.
-
 ------
 
 ## 5. Theory vs. Software Validation Results 
@@ -132,12 +129,32 @@ x_synth(t) = sin(2*pi*200*t) + sin(2*pi*1000*t) + sin(2*pi*5000*t)
 2. **RMS Amplitude Verification:** Calculate RMS values at each stage. Confirm that band RMS values scale exactly by gain factors g_B, g_M, g_T.
 3. **Frequency Response Overlay:** Use MATLAB `freqz` to plot analytical magnitude response curves (|H(f)| in dB) and overlay simulated FFT spectral peaks.
 
-### ACTION ITEMS FOR VALIDATION RESULTS
-> **[ACTION ITEM: MATLAB SIMULATION & DATA EXTRACTION]**
-> - [ ] Create synthetic test tone vector in MATLAB (200 Hz, 1000 Hz, 5000 Hz).
-> - [ ] Run test tone through equalizer script with gains g_B = 1.5, g_M = 1.0, g_T = 0.7.
-> - [ ] Compute and tabulate stage-by-stage RMS amplitudes in a comparison table.
-> - [ ] Calculate percentage error between predicted theoretical gain scaling and measured output RMS amplitudes.
+### The MATLAB Code output:
+=== STEP 1: COMPUTING FILTER COEFFICIENTS & STATE-SPACE MATRICES ===
+Bass Filter Numerator Coefficients (b_B):
+   1.0e-05 *
+
+    0.1469    0.5876    0.8814    0.5876    0.1469
+Bass Filter Denominator Coefficients (a_B):
+    1.0000   -3.8139    5.4587   -3.4749    0.8301
+Bass State-Space Companion Matrix (A_B):
+    3.8139   -5.4587    3.4749   -0.8301
+    1.0000         0         0         0
+         0    1.0000         0         0
+         0         0    1.0000         0
+=== STEP 2: GENERATING SYNTHETIC TEST SIGNAL ===
+Notice: Re-normalization applied to prevent clipping (Factor = 0.9970)
+=== STEP 3: QUANTITATIVE RMS VALIDATION TABLE ===
+Processing Stage          | Gain     | RMS Amplitude  
+---------------------------------------------------------
+Original Signal (x)       | 1.0      | 0.4088         
+Separated Bass (0-500Hz)  | 1.0      | 0.2354         
+Separated Mid (500-3kHz)  | 1.0      | 0.2440         
+Separated Treble (>3kHz)  | 1.0      | 0.2342         
+Modified Bass             | 1.5      | 0.3532         
+Modified Mid              | 1        | 0.2440         
+Modified Treble           | 0.7      | 0.1640         
+Final Equalized Output    | Re-norm  | 0.4318         
 
 ------
 
