@@ -1,0 +1,163 @@
+% =========================================================================
+% 3-Band Audio Equalizer: Live Presentation Demonstration Script
+% Course: Systems and Signals Final Project
+% Purpose: Interactive 5-minute presentation script with audio playback & plots
+% =========================================================================
+
+clear; clc; close all;
+
+fprintf('===================================================================');
+fprintf('   SYSTEMS & SIGNALS FINAL PROJECT: 3-BAND DIGITAL AUDIO EQUALIZER   ');
+fprintf('===================================================================');
+
+%% 1. Configuration & Crossover Boundaries
+Fs = 44100;                 % Sampling frequency (Hz)
+N_order = 4;                % Butterworth filter order
+
+% Band Boundaries: Bass (0-500 Hz), Mid (500-3000 Hz), Treble (>3000 Hz)
+fc_bass   = 500;
+fc_mid    = [500, 3000];
+fc_treble = 3000;
+
+Wn_bass   = fc_bass / (Fs / 2);
+Wn_mid    = fc_mid / (Fs / 2);
+Wn_treble = fc_treble / (Fs / 2);
+
+% Design 4th-Order Butterworth Filters
+[b_B, a_B] = butter(N_order, Wn_bass, 'low');
+[b_M, a_M] = butter(N_order/2, Wn_mid, 'bandpass');
+[b_T, a_T] = butter(N_order, Wn_treble, 'high');
+
+%% 2. Select Audio Input Mode
+fprintf('SELECT DEMO MODE:');
+fprintf('  [1] Synthetic 3-Tone Validation Test (200 Hz, 1000 Hz, 5000 Hz)');
+fprintf('  [2] Real Audio File Playback (.wav file)');
+mode = input('Enter Choice (1 or 2): ');
+
+if mode == 2
+    filename = input('Enter audio filename (e.g., sample.wav): ', 's');
+    if ~exist(filename, 'file')
+        fprintf('Warning: File "%s" not found. Falling back to synthetic audio tone.', filename);
+        mode = 1;
+    else
+        [x_raw, Fs] = audioread(filename);
+        if size(x_raw, 2) > 1, x_raw = mean(x_raw, 2); end % Convert to mono
+        x = x_raw / max(abs(x_raw));                       % Normalize peak
+        t = (0:length(x)-1) / Fs;
+    end
+end
+
+if mode == 1
+    duration = 2.0; % 2-second audio playback tone
+    t = 0:1/Fs:duration-1/Fs;
+    s_bass   = sin(2 * pi * 200 * t);
+    s_mid    = sin(2 * pi * 1000 * t);
+    s_treble = sin(2 * pi * 5000 * t);
+    x_raw    = s_bass + s_mid + s_treble;
+    x        = x_raw / max(abs(x_raw));
+end
+
+%% 3. Select Equalizer Preset
+fprintf('SELECT EQUALIZER PRESET:');
+fprintf('  [1] Neutral / Flat Response (g_B=1.0, g_M=1.0, g_T=1.0)');
+fprintf('  [2] Bass Boost Tuning       (g_B=2.0, g_M=1.0, g_T=0.5)');
+fprintf('  [3] Hearing Loss Presbycusis (g_B=1.0, g_M=1.3, g_T=2.0)');
+fprintf('  [4] Custom Gain Settings');
+fprintf('  [5] Preset for live demo (g_B=1.5, g_M=3, g_T=4)')
+preset = input('Enter Choice (1-5):');
+
+switch preset
+    case 1
+        g_B = 1.0; g_M = 1.0; g_T = 1.0; preset_name = 'Neutral / Flat';
+    case 2
+        g_B = 2.0; g_M = 1.0; g_T = 0.5; preset_name = 'Bass Boost (+6 dB)';
+    case 3
+        g_B = 1.0; g_M = 1.3; g_T = 2.0; preset_name = 'Presbycusis Hearing Loss Compensation';
+    case 4
+        g_B = input('Enter Bass Gain (g_B): ');
+        g_M = input('Enter Mid Gain (g_M): ');
+        g_T = input('Enter Treble Gain (g_T): ');
+        preset_name = 'Custom User Tuning';
+    case 5
+        g_B = 1.5; g_M = 3; g_T = 4; preset_name = 'Preset for Live Demo';
+end
+
+%% 4. Time-Domain Filtering & Re-Normalization
+y_Bass   = filter(b_B, a_B, x);
+y_Mid    = filter(b_M, a_M, x);
+y_Treble = filter(b_T, a_T, x);
+
+y_summed = (g_B * y_Bass) + (g_M * y_Mid) + (g_T * y_Treble);
+
+if max(abs(y_summed)) > 1.0
+    y_out = y_summed / max(abs(y_summed));
+    scale_factor = 1 / max(abs(y_summed));
+    fprintf('[Peak Protection]: Peak > 1.0. Applied Re-normalization (Scaling factor = %.4f)', scale_factor);
+else
+    y_out = y_summed;
+end
+
+%% 5. Display Quantitative Performance Table
+fprintf('=================== QUANTITATIVE RMS PERFORMANCE ===================');
+fprintf(' Preset: %s', preset_name);
+fprintf(' Gains: Bass = %.2f (%.1f dB), Mid = %.2f (%.1f dB), Treble = %.2f (%.1f dB)', ...
+    g_B, 20*log10(g_B), g_M, 20*log10(g_M), g_T, 20*log10(g_T));
+fprintf('--------------------------------------------------------------------');
+fprintf(' Stage                      | RMS Amplitude | Relative Scaling');
+fprintf('--------------------------------------------------------------------');
+fprintf(' Input Signal x[n]          | %.4f        | 1.000', rms(x));
+fprintf(' Separated Bass (0-500 Hz)  | %.4f        | %.3f', rms(y_Bass), rms(y_Bass)/rms(x));
+fprintf(' Separated Mid (500-3k Hz)  | %.4f        | %.3f', rms(y_Mid), rms(y_Mid)/rms(x));
+fprintf(' Separated Treble (>3k Hz)  | %.4f        | %.3f', rms(y_Treble), rms(y_Treble)/rms(x));
+fprintf(' Output Equalized y[n]      | %.4f        | %.3f', rms(y_out), rms(y_out)/rms(x));
+fprintf('====================================================================');
+
+%% 6. Interactive Audio Playback
+fprintf('AUDIO PLAYBACK CONTROLS:');
+fprintf('  Press ENTER to listen to ORIGINAL Input Audio...');
+pause;
+soundsc(x, Fs);
+
+fprintf('  Playing Original Audio... Press ENTER to listen to EQUALIZED Audio...');
+pause;
+soundsc(y_out, Fs);
+fprintf('  Playing Equalized Audio (%s preset)...', preset_name);
+
+%% 7. Graphical Visualization (Filter Curves & Spectra)
+figure('Name', ['Live EQ Demo - ' preset_name], 'Position', [100 100 900 600]);
+
+% Subplot 1: Filter Magnitude & Overall EQ Response
+subplot(2,1,1);
+[H_B, f] = freqz(b_B, a_B, 4096, Fs);
+[H_M, ~] = freqz(b_M, a_M, 4096, Fs);
+[H_T, ~] = freqz(b_T, a_T, 4096, Fs);
+H_eq = g_B*H_B + g_M*H_M + g_T*H_T;
+
+semilogx(f, 20*log10(abs(H_B)), 'b:', 'LineWidth', 1.0); hold on;
+semilogx(f, 20*log10(abs(H_M)), 'r:', 'LineWidth', 1.0);
+semilogx(f, 20*log10(abs(H_T)), 'g:', 'LineWidth', 1.0);
+semilogx(f, 20*log10(abs(H_eq)), 'm-', 'LineWidth', 2.2);
+grid on; xlim([20 20000]); ylim([-30 15]);
+xlabel('Frequency (Hz)'); ylabel('Magnitude (dB)');
+title(['System Magnitude Response: ' preset_name]);
+legend('Bass LPF', 'Mid BPF', 'Treble HPF', 'Combined EQ Curve H_{EQ}(f)', 'Location', 'southwest');
+
+% Subplot 2: FFT Frequency Spectrum Comparison (Input vs Equalized)
+subplot(2,1,2);
+N_fft = length(x);
+X_fft = abs(fft(x)) / N_fft;
+Y_fft = abs(fft(y_out)) / N_fft;
+f_fft = (0:N_fft-1) * (Fs / N_fft);
+half_idx = 1:floor(N_fft/2);
+
+semilogx(f_fft(half_idx), 20*log10(X_fft(half_idx) + 1e-6), 'k--', 'LineWidth', 1.2); hold on;
+semilogx(f_fft(half_idx), 20*log10(Y_fft(half_idx) + 1e-6), 'm-', 'LineWidth', 1.5);
+grid on; xlim([20 20000]); ylim([-80 0]);
+xlabel('Frequency (Hz)'); ylabel('Spectral Magnitude (dB)');
+title('FFT Spectrum: Original Signal x[n] vs. Equalized Output y[n]');
+legend('Original Input X(f)', 'Equalized Output Y(f)', 'Location', 'southwest');
+
+%% 8. Save Processed Audio File
+out_filename = 'equalized_live_demo.wav';
+audiowrite(out_filename, y_out, Fs);
+fprintf('Exported processed audio file to "%s"', out_filename);
