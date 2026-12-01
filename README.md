@@ -43,7 +43,6 @@ Each band is separated using 4th-order Butterworth Infinite Impulse Response (II
    x[n+1] = A x[n] + B u[n],   y[n] = C x[n] + D u[n]
    Where A is an N x N companion matrix constructed from denominator coefficients a_k, B = [1, 0, 0, 0]^T, and C, D vectors are computed from numerator coefficients b_k.
 
-### ACTION ITEMS & STEPS FOR MATHEMATICAL PLAN
 
 4th-order Infinite Impulse Response (IIR) discrete filter ($M = N = 4$), the general difference equation relating input audio samples $x[n]$ to output samples $y[n]$
 
